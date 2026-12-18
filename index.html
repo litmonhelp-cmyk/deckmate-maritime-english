@@ -102,7 +102,7 @@ function answer(i){if(answered)return;answered=true;const q=questions[qi];docume
 $("nextQuestion").onclick=()=>{if(qi<questions.length-1){qi++;loadQuestion()}else{const pct=Math.round(score/questions.length*100);const best=Math.max(pct,Number(localStorage.getItem("dm_best")||0));localStorage.setItem("dm_best",best);stats();$("quizBox").innerHTML='<div class="eyebrow">QUIZ COMPLETE</div><h2 style="font-size:32px">'+pct+'% correct</h2><p class="muted">You answered '+score+' out of '+questions.length+' questions correctly.</p><button class="btn" id="retry">Try again</button>';$("retry").onclick=()=>{qi=0;score=0;$("quizBox").innerHTML='<div class="muted" id="quizProgress"></div><h2 id="question" style="font-size:24px;margin:12px 0 18px"></h2><div id="options"></div><div id="quizFeedback" class="muted"></div><button class="btn" id="nextQuestion" style="margin-top:16px" hidden>Next question →</button>';loadQuestion();$("nextQuestion").onclick=nextQuiz}}};
 function nextQuiz(){if(qi<questions.length-1){qi++;loadQuestion()}else{$("nextQuestion").click()}}
 
-const AI_ENDPOINT = "PASTE_YOUR_CLOUDFLARE_WORKER_URL_HERE";
+const AI_ENDPOINT = "https://deckmate-pdf-analyzer.litmonhelp.workers.dev";
 $("analyzePdf").onclick = async () => {
  const file = $("aiPdf").files[0];
  const mode = $("aiMode").value;
