@@ -16,7 +16,7 @@
 <aside class="sidebar">
  <div class="brand"><div class="logo">D</div><div><strong>DeckMate</strong><small>Maritime English</small></div></div>
  <div><div class="nav-label">WORKSPACE</div><nav class="nav" id="nav">
- <button class="active" data-view="dashboard"><i>⌂</i> Dashboard</button><button data-view="library"><i>▤</i> PDF Library</button><button data-view="vocabulary"><i>文</i> Vocabulary</button><button data-view="flashcards"><i>▣</i> Flashcards</button><button data-view="quiz"><i>✧</i> Quiz</button>
+ <button class="active" data-view="dashboard"><i>⌂</i> Dashboard</button><button data-view="library"><i>▤</i> PDF Library</button><button data-view="vocabulary"><i>文</i> Vocabulary</button><button data-view="flashcards"><i>▣</i> Flashcards</button><button data-view="quiz"><i>✧</i> Quiz</button><button data-view="analyzer"><i>✦</i> PDF Analyzer</button>
  </nav></div>
  <div class="side-note"><b>⚓ Stay on course</b><p>Small daily practice builds confident communication at sea.</p></div>
 </aside>
@@ -48,6 +48,19 @@
 <section class="view" id="flashcards"><h2 class="panel-title">Flashcards</h2><p class="panel-sub">Tap the card to reveal the translation. Review at your own pace.</p>
  <div class="flash-wrap"><div class="flashcard" id="flashcard"><div><div class="eyebrow" id="cardIndex">CARD 1</div><div class="term" id="cardTerm">Bridge</div><div class="hint" id="cardHint">Tap to reveal answer</div></div></div><div class="flash-actions"><button class="btn secondary" id="prevCard">← Previous</button><button class="btn" id="flipCard">Show answer</button><button class="btn secondary" id="nextCard">Next →</button></div></div>
 </section>
+<section class="view" id="analyzer">
+ <h2 class="panel-title">AI PDF Analyzer</h2>
+ <p class="panel-sub">Upload a maritime study PDF and turn it into clear notes, explanations and practice questions.</p>
+ <div class="card" style="max-width:850px">
+  <div class="toolbar"><input class="field" id="aiPdf" type="file" accept="application/pdf"></div>
+  <div class="toolbar"><select class="field" id="aiMode"><option value="summary">Summarize this document</option><option value="explain">Explain difficult topics simply</option><option value="quiz">Create a knowledge quiz</option><option value="vocabulary">Extract maritime English vocabulary</option><option value="ask">Ask a question about the PDF</option></select></div>
+  <textarea class="field" id="aiQuestion" rows="3" placeholder="Optional: ask a question about the document…" style="width:100%;resize:vertical;margin-bottom:12px"></textarea>
+  <button class="btn" id="analyzePdf">Analyze PDF →</button>
+  <p class="notice" id="aiStatus">Choose a PDF (maximum 15 MB). Your file is sent to the configured AI service only when you press Analyze.</p>
+  <div id="aiResult" style="white-space:pre-wrap;line-height:1.7;margin-top:18px"></div>
+ </div>
+ <p class="notice">AI analysis requires a configured server endpoint. Do not put your API key in this website or in GitHub.</p>
+</section>
 <section class="view" id="quiz"><h2 class="panel-title">Maritime English Quiz</h2><p class="panel-sub">Choose the correct meaning of each maritime term.</p><div class="card quiz" id="quizBox"><div class="muted" id="quizProgress">Question 1 of 5</div><h2 id="question" style="font-size:24px;margin:12px 0 18px">What does “port” mean?</h2><div id="options"></div><div id="quizFeedback" class="muted"></div><button class="btn" id="nextQuestion" style="margin-top:16px" hidden>Next question →</button></div></section>
 </main></div>
 <script>
@@ -67,7 +80,7 @@ const words=[
 ];
 let customWords=JSON.parse(localStorage.getItem("dm_words")||"[]");let allWords=[...words,...customWords];let cardPos=0,flipped=false,reviewed=Number(localStorage.getItem("dm_reviewed")||0);
 const $=id=>document.getElementById(id);
-function go(view){document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===view));document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.view===view));const names={dashboard:"Good evening, cadet.",library:"Your PDF library",vocabulary:"Build your vocabulary",flashcards:"Learn one term at a time",quiz:"Test your knowledge"};$("pageTitle").textContent=names[view]||"DeckMate";if(view==="library")renderFiles();if(view==="vocabulary")renderWords();if(view==="flashcards")renderCard()}
+function go(view){document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===view));document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.view===view));const names={dashboard:"Good evening, cadet.",library:"Your PDF library",vocabulary:"Build your vocabulary",flashcards:"Learn one term at a time",quiz:"Test your knowledge",analyzer:"Understand your study PDFs"};$("pageTitle").textContent=names[view]||"DeckMate";if(view==="library")renderFiles();if(view==="vocabulary")renderWords();if(view==="flashcards")renderCard()}
 document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.view)));document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
 document.querySelectorAll(".quick").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
 $("today").textContent=new Intl.DateTimeFormat("en",{weekday:"short",month:"short",day:"numeric",year:"numeric"}).format(new Date());
@@ -88,6 +101,36 @@ let qi=0,score=0,answered=false;function loadQuestion(){answered=false;$("quizPr
 function answer(i){if(answered)return;answered=true;const q=questions[qi];document.querySelectorAll("[data-answer]").forEach((b,n)=>{if(n===q.correct)b.classList.add("correct");else if(n===i)b.classList.add("wrong")});if(i===q.correct)score++;$("quizFeedback").textContent=(i===q.correct?"Correct! ":"Not quite. ")+q.why;$("nextQuestion").hidden=false;$("nextQuestion").textContent=qi===questions.length-1?"See results":"Next question →"}
 $("nextQuestion").onclick=()=>{if(qi<questions.length-1){qi++;loadQuestion()}else{const pct=Math.round(score/questions.length*100);const best=Math.max(pct,Number(localStorage.getItem("dm_best")||0));localStorage.setItem("dm_best",best);stats();$("quizBox").innerHTML='<div class="eyebrow">QUIZ COMPLETE</div><h2 style="font-size:32px">'+pct+'% correct</h2><p class="muted">You answered '+score+' out of '+questions.length+' questions correctly.</p><button class="btn" id="retry">Try again</button>';$("retry").onclick=()=>{qi=0;score=0;$("quizBox").innerHTML='<div class="muted" id="quizProgress"></div><h2 id="question" style="font-size:24px;margin:12px 0 18px"></h2><div id="options"></div><div id="quizFeedback" class="muted"></div><button class="btn" id="nextQuestion" style="margin-top:16px" hidden>Next question →</button>';loadQuestion();$("nextQuestion").onclick=nextQuiz}}};
 function nextQuiz(){if(qi<questions.length-1){qi++;loadQuestion()}else{$("nextQuestion").click()}}
+
+const AI_ENDPOINT = "PASTE_YOUR_CLOUDFLARE_WORKER_URL_HERE";
+$("analyzePdf").onclick = async () => {
+ const file = $("aiPdf").files[0];
+ const mode = $("aiMode").value;
+ const question = $("aiQuestion").value.trim();
+ if (!file) { $("aiStatus").textContent = "Please choose a PDF first."; return; }
+ if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) { $("aiStatus").textContent = "Only PDF files are supported."; return; }
+ if (file.size > 15 * 1024 * 1024) { $("aiStatus").textContent = "This PDF is larger than 15 MB. Please choose a smaller file."; return; }
+ if (AI_ENDPOINT.startsWith("PASTE_")) { $("aiStatus").textContent = "The analyzer interface is ready, but the Cloudflare Worker URL has not been configured yet."; return; }
+ $("analyzePdf").disabled = true;
+ $("aiStatus").textContent = "Uploading and analyzing… This may take a little while.";
+ $("aiResult").textContent = "";
+ try {
+  const body = new FormData();
+  body.append("file", file);
+  body.append("mode", mode);
+  body.append("question", question);
+  const response = await fetch(AI_ENDPOINT, {method:"POST",body});
+  const data = await response.json().catch(()=>({}));
+  if (!response.ok) throw new Error(data.error || "Analysis failed. Please try again.");
+  $("aiResult").textContent = data.answer || "No answer was returned.";
+  $("aiStatus").textContent = "Analysis complete.";
+ } catch (err) {
+  $("aiStatus").textContent = err.message || "Could not connect to the analyzer.";
+ } finally {
+  $("analyzePdf").disabled = false;
+ }
+};
+
 stats();renderCard();loadQuestion();
 </script>
 </body></html>
